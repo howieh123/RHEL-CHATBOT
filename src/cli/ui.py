@@ -1,16 +1,25 @@
 from rich.console import Console
 from rich.prompt import Prompt
 from rich.panel import Panel
-from rich.syntax import Syntax
+from typing import Optional
 
 console = Console()
 
-def print_response(response: str):
-    """Prints the bot's response using rich.console with syntax highlighting."""
-    # Assuming markdown for the response; if it's code, we adjust logic.
-    # For now, print as panel.
+def print_response(response: str) -> None:
+    """Prints the bot's response using rich.console with a styled panel.
+
+    Args:
+        response: The string content of the response to display.
+    """
     console.print(Panel(response, title="RHEL SME", border_style="blue"))
 
-def ask_query() -> str:
-    """Prompt helper using rich.prompt."""
-    return Prompt.ask("[bold green]Query[/bold green]")
+def ask_query(prompt_text: str = "Query") -> str:
+    """Prompt helper using rich.prompt with customizable text.
+
+    Args:
+        prompt_text: The label displayed to the user. Defaults to "Query".
+
+    Returns:
+        The string entered by the user.
+    """
+    return Prompt.ask(f"[bold green]{prompt_text}[/bold green]")
