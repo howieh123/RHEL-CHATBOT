@@ -1,21 +1,16 @@
 import hashlib
 import uuid
+import os
 from typing import List, Optional
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
+from llama_index.core import Settings
 
-# For testing, we'll mock embeddings or use a simple fallback if the embedding model fails.
-# Given this is a demo/dev environment, we'll implement a simple mock for embeddings
-# to avoid API connectivity issues in the tests.
-
-CORRECTIONS_COLLECTION = "golden_layer_corrections"
+CORRECTIONS_COLLECTION = os.getenv("QDRANT_CORRECTIONS_COLLECTION", "golden_layer_corrections")
 
 def _generate_embedding(text: str) -> List[float]:
-    """Mock embedding generator for local testing."""
-    # Deterministic mock vector based on string content
-    import random
-    random.seed(len(text))
-    return [random.random() for _ in range(768)]
+    """Generates a real embedding using the configured embedding model."""
+    return Settings.embed_model.get_text_embedding(text)
 
 def _generate_point_id(query: str) -> str:
     """Generates a deterministic UUID for a query string."""

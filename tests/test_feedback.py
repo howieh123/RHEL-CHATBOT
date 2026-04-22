@@ -1,6 +1,12 @@
 import pytest
 from qdrant_client import QdrantClient
+from llama_index.core import Settings
+from llama_index.core.embeddings import MockEmbedding
 from src.engine.feedback import store_correction, get_corrections
+
+@pytest.fixture(autouse=True)
+def setup_settings():
+    Settings.embed_model = MockEmbedding(embed_dim=768)
 
 @pytest.fixture
 def qdrant_client():
