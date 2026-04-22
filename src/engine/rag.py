@@ -4,6 +4,7 @@ import qdrant_client
 from llama_index.core import VectorStoreIndex, StorageContext, Document
 from llama_index.vector_stores.qdrant import QdrantVectorStore
 from llama_index.core.indices.base import BaseIndex
+from src.engine.feedback import get_corrections
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -46,13 +47,14 @@ def create_index(
         logger.error(f"Failed to create index: {e}")
         raise
 
-def query_engine(index: BaseIndex, query_text: str) -> Any:
+def query_engine(index: BaseIndex, query_text: str, client: Optional[qdrant_client.QdrantClient] = None) -> Any:
     """
-    Queries the RAG engine.
+    Queries the RAG engine, optionally injecting corrections from the golden layer.
     
     Args:
         index: The initialized VectorStoreIndex.
         query_text: The query to run against the RAG engine.
+        client: Qdrant client for retrieving corrections.
         
     Returns:
         The response object from the query engine.
@@ -65,8 +67,20 @@ def query_engine(index: BaseIndex, query_text: str) -> Any:
         raise ValueError("Query text cannot be empty.")
         
     try:
+        # Retrieve corrections
+        corrections = []
+        if client:
+            corrections = get_corrections(query_text, client)
+        
+        # Inject into query text if exists
+        context_query = query_text
+        if corrections:
+            correction_text = "\n".join(corrections)
+            context_query = f"{query_text}\n\nGolden Layer Corrections:\n{correction_text}"
+            logger.info("Injected Golden Layer corrections into context.")
+            
         engine = index.as_query_engine()
-        return engine.query(query_text)
+        return engine.query(context_query)
     except Exception as e:
         logger.error(f"Failed to query index: {e}")
         raise
