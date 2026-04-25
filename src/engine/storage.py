@@ -1,23 +1,20 @@
 from typing import Optional
-from qdrant_client import QdrantClient
+from qdrant_client import QdrantClient, AsyncQdrantClient
 
 def get_qdrant_client(location: str = ":memory:", path: Optional[str] = None) -> QdrantClient:
-    """
-    Returns an initialized QdrantClient instance.
-
-    Args:
-        location (str): The location of the Qdrant instance. Defaults to ":memory:".
-        path (str, optional): Path to a directory for persistent storage.
-
-    Returns:
-        QdrantClient: An instance of the Qdrant client.
-
-    Raises:
-        RuntimeError: If the client cannot be initialized.
-    """
+    """Returns an initialized QdrantClient instance."""
     try:
         if path:
             return QdrantClient(path=path)
         return QdrantClient(location=location)
     except Exception as e:
         raise RuntimeError(f"Failed to connect to Qdrant: {e}")
+
+def get_async_qdrant_client(location: str = ":memory:", path: Optional[str] = None) -> AsyncQdrantClient:
+    """Returns an initialized AsyncQdrantClient instance."""
+    try:
+        if path:
+            return AsyncQdrantClient(path=path)
+        return AsyncQdrantClient(location=location)
+    except Exception as e:
+        raise RuntimeError(f"Failed to connect to Async Qdrant: {e}")
