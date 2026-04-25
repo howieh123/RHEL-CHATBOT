@@ -29,10 +29,12 @@ class ThrottledEmbedding(BaseEmbedding):
         time.sleep(self._delay)
         return self._inner._get_query_embedding(query)
 
-    def _get_text_embedding(self, text: str) -> List[float]:
+    def _get_text_embedding(self, text: Any) -> List[float]:
+        # Handle cases where LlamaIndex passes a Document or Node instead of a string
+        content = text.get_content() if hasattr(text, "get_content") else str(text)
         print(f"Embedding chunk (throttled {self._delay}s)...")
         time.sleep(self._delay)
-        return self._inner._get_text_embedding(text)
+        return self._inner._get_text_embedding(content)
 
     def _get_text_embeddings(self, texts: List[str]) -> List[List[float]]:
         # Enforce sequential embedding even if batch is requested
@@ -54,7 +56,7 @@ async def create_index(
     aclient: Optional[qdrant_client.AsyncQdrantClient] = None, 
     collection_name: str = "rhel_docs"
 ) -> BaseIndex:
-    """Creates a RAG index using Qdrant as the vector store with strict throttling."""
+    """Creates a RAG index by manually inserting documents to avoid SDK validation errors."""
     if not documents:
         raise ValueError("Documents list cannot be empty.")
         
@@ -66,10 +68,9 @@ async def create_index(
         
         # Apply strict throttling to the global settings
         if not isinstance(Settings.embed_model, ThrottledEmbedding):
-            logger.info("Applying Strict Rate Limiter to Embedding Model.")
             Settings.embed_model = ThrottledEmbedding(Settings.embed_model)
         
-        # Determine vector size from a sample embedding (this will be throttled)
+        # Determine vector size
         sample_embedding = Settings.embed_model.get_text_embedding("sample")
         vector_size = len(sample_embedding)
         
@@ -84,9 +85,16 @@ async def create_index(
             
         storage_context = StorageContext.from_defaults(vector_store=vector_store)
         
-        logger.info(f"Creating index for collection '{collection_name}' with {len(documents)} docs.")
-        # Use async indexing
-        return await VectorStoreIndex.afrom_documents(documents, storage_context=storage_context)
+        # Create an empty index first
+        index = VectorStoreIndex.from_documents([], storage_context=storage_context)
+        
+        print(f"[bold blue]Indexing {len(documents)} source documents...[/bold blue]")
+        for i, doc in enumerate(documents):
+            # Manually insert to ensure we only pass text/metadata, bypassing internal SDK issues
+            print(f" - Processing source {i+1}/{len(documents)}: {doc.metadata.get('source', 'unknown')}")
+            await index.ainsert(doc)
+            
+        return index
     except Exception as e:
         logger.error(f"Failed to create index: {e}")
         raise

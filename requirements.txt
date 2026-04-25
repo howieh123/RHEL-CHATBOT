@@ -7,5 +7,6 @@ crawl4ai~=0.8.6
 rich>=13.9.4
 python-dotenv~=1.2.2
 ddgs
+pypdf
 pytest~=9.0.3
 playwright~=1.58.0
